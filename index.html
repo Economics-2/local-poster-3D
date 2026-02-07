@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Professional Poster Designer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Galada&family=Tiro+Bangla&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #d32f2f;
+            --secondary: #1976d2;
+            --accent: #388e3c;
+            --gold: #fbc02d;
+            --shadow-light: 2px 2px 5px rgba(0,0,0,0.2);
+            --shadow-deep: 5px 5px 15px rgba(0,0,0,0.4);
+            --gloss-gradient: linear-gradient(180deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0) 100%);
+        }
+
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background: #e0e5ec;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* ----- EDITOR PANEL (LEFT SIDE) ----- */
+        .editor-panel {
+            width: 320px;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            height: fit-content;
+            overflow-y: auto;
+            max-height: 90vh;
+        }
+
+        .editor-panel h2 {
+            color: #333;
+            text-align: center;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        .input-group { margin-bottom: 15px; }
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        input[type="text"], textarea, input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Hind Siliguri', sans-serif;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+        input:focus { border-color: var(--secondary); outline: none; }
+
+        .btn-download {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(45deg, #1e3c72, #2a5298);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+            box-shadow: 0 5px 15px rgba(30, 60, 114, 0.4);
+        }
+        .btn-download:hover { transform: translateY(-2px); }
+
+        /* ----- POSTER CANVAS (RIGHT SIDE) ----- */
+        #poster-canvas {
+            width: 550px; /* Standard Width */
+            height: 800px; /* Standard Height */
+            background: linear-gradient(135deg, #ffffff 0%, #f0f8ff 100%);
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            /* Important for html2canvas */
+            transform-origin: top left; 
+        }
+
+        /* Abstract Background Elements */
+        .bg-shape-1 {
+            position: absolute;
+            top: -100px;
+            right: -100px;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(108,209,54,0.3) 0%, rgba(0,153,255,0.2) 100%);
+            border-radius: 50%;
+            filter: blur(40px);
+            z-index: 0;
+        }
+        .bg-wave {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 250px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%230099ff' fill-opacity='0.1' d='M0,160L48,176C96,192,192,224,288,224C384,224,480,192,576,160C672,128,768,96,864,112C960,128,1056,192,1152,197.3C1248,203,1344,149,1392,122.7L1440,96L1440,0L1392,0C1344,0,1248,0,1152,0C1056,0,960,0,864,0C768,0,672,0,576,0C480,0,384,0,288,0C192,0,96,0,48,0L0,0Z'%3E%3C/path%3E%3C/svg%3E");
+            background-size: cover;
+            z-index: 0;
+        }
+
+        /* Header */
+        .top-bismillah {
+            text-align: center;
+            font-size: 14px;
+            color: #444;
+            padding-top: 10px;
+            z-index: 2;
+            position: relative;
+        }
+
+        /* Main Body Layout */
+        .main-body {
+            display: flex;
+            padding: 10px 20px;
+            height: 480px;
+            z-index: 2;
+            position: relative;
+        }
+
+        /* Left Side: Logo Art */
+        .logo-section {
+            width: 55%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .splash-bg {
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            background: radial-gradient(circle at 30% 30%, #ffffff, #e3f2fd);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            box-shadow: 
+                inset 10px 10px 20px rgba(255,255,255,1),
+                10px 10px 20px rgba(0,0,0,0.1),
+                0 0 0 8px #fff,
+                0 0 0 12px #2196f3;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .logo-text-container {
+            position: relative;
+            text-align: center;
+            z-index: 3;
+            transform: rotate(-5deg);
+        }
+
+        .logo-top {
+            font-size: 42px;
+            font-weight: 700;
+            color: #2e7d32;
+            text-shadow: 2px 2px 0px #fff, 3px 3px 5px rgba(0,0,0,0.2);
+            line-height: 0.8;
+        }
+        
+        .logo-mid {
+            font-family: 'Galada', cursive;
+            font-size: 80px;
+            color: #d32f2f;
+            text-shadow: 
+                3px 3px 0px #fff,
+                5px 5px 0px rgba(0,0,0,0.1);
+            line-height: 0.9;
+            margin: 5px 0;
+        }
+        
+        .logo-bottom {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1565c0;
+            background: #fff;
+            padding: 0 10px;
+            border-radius: 5px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        /* Right Side: Image & Buttons */
+        .sidebar {
+            width: 45%;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            padding-top: 20px;
+        }
+
+        .photo-wrapper {
+            width: 160px;
+            height: 180px;
+            background: #fff;
+            padding: 5px;
+            border-radius: 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+            transform: rotate(3deg);
+            margin-bottom: 25px;
+            position: relative;
+        }
+        
+        .photo-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 10px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 50%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .photo-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+        }
+
+        /* 3D Pill Buttons */
+        .pill-btn {
+            width: 180px;
+            padding: 10px;
+            margin-bottom: 12px;
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+            text-align: center;
+            border-radius: 50px 0 0 50px;
+            position: relative;
+            box-shadow: 
+                inset 0 2px 5px rgba(255,255,255,0.4),
+                inset 0 -2px 5px rgba(0,0,0,0.2),
+                5px 5px 10px rgba(0,0,0,0.2);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+            border-right: 5px solid white;
+        }
+
+        .bg-red { background: linear-gradient(to bottom, #ff5252, #c62828); }
+        .bg-orange { background: linear-gradient(to bottom, #ff9800, #ef6c00); }
+        .bg-green { background: linear-gradient(to bottom, #66bb6a, #2e7d32); }
+        .bg-blue { background: linear-gradient(to bottom, #42a5f5, #1565c0); }
+
+        /* Services Area */
+        .services-container {
+            flex-grow: 1;
+            background: linear-gradient(to top, #e3f2fd, #ffffff);
+            border-top: 3px solid #bbdefb;
+            padding: 15px 20px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            box-shadow: inset 0 10px 20px rgba(0,0,0,0.05);
+        }
+
+        .service-heading {
+            display: inline-block;
+            background: #d32f2f;
+            color: white;
+            padding: 5px 20px;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            position: relative;
+            top: -30px;
+        }
+
+        .service-list {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: -15px;
+        }
+
+        .tag {
+            background: white;
+            color: #333;
+            padding: 5px 12px;
+            border-radius: 5px;
+            font-weight: 600;
+            font-size: 15px;
+            border: 1px solid #ddd;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .tag::before {
+            content: '♦';
+            color: #d32f2f;
+            margin-right: 5px;
+        }
+
+        .bottom-highlight {
+            margin-top: 15px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #0d47a1;
+            padding: 10px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 8px;
+            border: 1px dashed #0d47a1;
+        }
+
+        /* Footer */
+        .footer {
+            background: #b71c1c;
+            color: white;
+            text-align: center;
+            padding: 12px;
+            font-size: 14px;
+            position: relative;
+        }
+        .footer::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 50%;
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* Responsive Fix for Mobile View (Editor stacking) */
+        @media (max-width: 950px) {
+            body { flex-direction: column; align-items: center; }
+            .editor-panel { width: 100%; max-width: 500px; }
+            #poster-canvas { transform: scale(0.8); margin-top: -50px; margin-bottom: -50px;}
+        }
+    </style>
+</head>
+<body>
+
+    <div class="editor-panel">
+        <h2>🎨 ডিজাইন এডিটর</h2>
+        
+        <div class="input-group">
+            <label>উপরের শিরোনাম</label>
+            <input type="text" id="in_bismillah" value="বিসমিল্লাহির রাহমানির রাহিম">
+        </div>
+
+        <div class="input-group">
+            <label>লোগো টেক্সট (৩ লাইন)</label>
+            <input type="text" id="in_logo1" value="এস আর" placeholder="১ম লাইন">
+            <input type="text" id="in_logo2" value="সাইন" placeholder="২য় লাইন (বড়)">
+            <input type="text" id="in_logo3" value="মিডিয়া" placeholder="৩য় লাইন">
+        </div>
+
+        <div class="input-group">
+            <label>আপনার ছবি আপলোড করুন</label>
+            <input type="file" id="in_image" accept="image/*">
+        </div>
+
+        <div class="input-group">
+            <label>ডান পাশের বাটনসমূহ</label>
+            <input type="text" id="in_btn1" value="ডিজিটাল প্রিন্ট">
+            <input type="text" id="in_btn2" value="অফসেট প্রিন্ট">
+            <input type="text" id="in_btn3" value="স্টুডিও">
+            <input type="text" id="in_btn4" value="কম্পিউটার ট্রেনিং">
+        </div>
+
+        <div class="input-group">
+            <label>সেবাসমূহ (কমা দিয়ে লিখুন)</label>
+            <textarea id="in_services" rows="3">পোস্টার, লিফলেট, ক্যাশমেমো, ক্যালেন্ডার, ভিজিটিং কার্ড, আইডি কার্ড, মগ, ক্রেস্ট, গেঞ্জি</textarea>
+        </div>
+        
+        <div class="input-group">
+            <label>ফুটার টেক্সট</label>
+            <textarea id="in_highlight" rows="2">ডিজিটাল প্রিন্ট ◆ সাইন বোর্ড ◆ ব্যানার ◆ ফেস্টুন</textarea>
+            <input type="text" id="in_address" value="কলেজ রোড (২য় তলা), বাঞ্ছারামপুর, ব্রাহ্মণবাড়িয়া।">
+            <input type="text" id="in_contact" value="📞 +88-01791 224466">
+        </div>
+
+        <button class="btn-download" onclick="downloadPoster()">
+            <i class="fas fa-download"></i> হাই-কোয়ালিটি ডাউনলোড (JPG)
+        </button>
+    </div>
+
+    <div id="poster-canvas">
+        <div class="bg-shape-1"></div>
+        <div class="bg-wave"></div>
+        
+        <div class="top-bismillah" id="out_bismillah">বিসমিল্লাহির রাহমানির রাহিম</div>
+
+        <div class="main-body">
+            <div class="logo-section">
+                <div class="splash-bg"></div>
+                <div class="logo-text-container">
+                    <div class="logo-top" id="out_logo1">এস আর</div>
+                    <div class="logo-mid" id="out_logo2">সাইন</div>
+                    <div class="logo-bottom" id="out_logo3">মিডিয়া</div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="photo-wrapper">
+                    <img id="out_image" src="https://via.placeholder.com/200x250/dddddd/333333?text=Photo" alt="User">
+                </div>
+                
+                <div class="pill-btn bg-red" id="out_btn1">ডিজিটাল প্রিন্ট</div>
+                <div class="pill-btn bg-orange" id="out_btn2">অফসেট প্রিন্ট</div>
+                <div class="pill-btn bg-green" id="out_btn3">স্টুডিও</div>
+                <div class="pill-btn bg-blue" id="out_btn4">কম্পিউটার ট্রেনিং</div>
+            </div>
+        </div>
+
+        <div class="services-container">
+            <div class="service-heading">আমাদের সেবা সমূহ...</div>
+            <div class="service-list" id="out_service_list">
+                </div>
+            
+            <div class="bottom-highlight" id="out_highlight">
+                ডিজিটাল প্রিন্ট ◆ সাইন বোর্ড ◆ ব্যানার ◆ ফেস্টুন
+            </div>
+        </div>
+
+        <div class="footer">
+            <div style="font-weight:bold; font-size:16px; margin-bottom:5px;" id="out_address">
+                কলেজ রোড (২য় তলা), বাঞ্ছারামপুর, ব্রাহ্মণবাড়িয়া।
+            </div>
+            <div style="font-size:14px; opacity:0.9;" id="out_contact">
+                📞 +88-01791 224466 ✉️ srsignmedia@yahoo.com
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script>
+        // Real-time Update Function
+        const inputs = {
+            'in_bismillah': 'out_bismillah',
+            'in_logo1': 'out_logo1',
+            'in_logo2': 'out_logo2',
+            'in_logo3': 'out_logo3',
+            'in_btn1': 'out_btn1',
+            'in_btn2': 'out_btn2',
+            'in_btn3': 'out_btn3',
+            'in_btn4': 'out_btn4',
+            'in_highlight': 'out_highlight',
+            'in_address': 'out_address',
+            'in_contact': 'out_contact'
+        };
+
+        // Bind text inputs
+        for (const [inputId, outputId] of Object.entries(inputs)) {
+            const input = document.getElementById(inputId);
+            const output = document.getElementById(outputId);
+            if (input && output) {
+                input.addEventListener('input', () => {
+                    output.innerText = input.value;
+                });
+            }
+        }
+
+        // Handle Image Upload
+        document.getElementById('in_image').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    document.getElementById('out_image').src = event.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Handle Services List (Tags)
+        const serviceInput = document.getElementById('in_services');
+        const serviceList = document.getElementById('out_service_list');
+
+        function updateTags() {
+            const text = serviceInput.value;
+            const items = text.split(',');
+            serviceList.innerHTML = '';
+            
+            items.forEach(item => {
+                if(item.trim()) {
+                    const tag = document.createElement('div');
+                    tag.className = 'tag';
+                    tag.innerText = item.trim();
+                    serviceList.appendChild(tag);
+                }
+            });
+        }
+        serviceInput.addEventListener('input', updateTags);
+        updateTags(); // Init
+
+        // Download Function with High Resolution Fixes
+        function downloadPoster() {
+            const poster = document.getElementById('poster-canvas');
+            
+            // Create a temporary clone to ensure styles capture correctly without browser zoom issues
+            html2canvas(poster, {
+                scale: 3, // High resolution (3x)
+                useCORS: true, // Handle cross-origin images if any
+                backgroundColor: null, // Keep transparency if needed
+                logging: false
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'Professional_Poster_Design.jpg';
+                link.href = canvas.toDataURL('image/jpeg', 0.95); // High quality JPG
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
